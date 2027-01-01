@@ -1,0 +1,13 @@
+/target/
+.DS_Store
+
+# Spiele, ROMs und erzeugte Abbilder gehören nicht ins Repository.
+*.d64
+*.g64
+*.t64
+*.tap
+*.crt
+*.prg
+*.adf
+*.a64
+*.rom

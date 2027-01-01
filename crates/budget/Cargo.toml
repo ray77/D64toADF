@@ -1,0 +1,6 @@
+[package]
+name = "budget"
+description = "Zeit- und Speicherbudget: C64-Spiele (PAL) auf dem Amiga 500 mit 512 KiB Chip-RAM"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
