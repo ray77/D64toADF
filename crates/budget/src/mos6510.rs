@@ -12,10 +12,7 @@ pub struct Cost {
 
 /// Summiert alle Befehle eines Listings.
 pub fn listing(source: &str) -> Cost {
-    let mut total = Cost {
-        cycles: 0,
-        bytes: 0,
-    };
+    let mut total = Cost { cycles: 0, bytes: 0 };
     for (mnemonic, operand, comment) in source.lines().filter_map(split_line) {
         let cost = instruction(mnemonic, operand, comment.contains(FALLS_THROUGH));
         total.cycles += cost.cycles;
@@ -61,10 +58,7 @@ fn instruction(mnemonic: &str, operand: &str, falls_through: bool) -> Cost {
     let unknown = || panic!("unbekannter 6510-Befehl: {mnemonic} {operand}");
     let cycles = match mnemonic {
         "bne" | "beq" | "bcc" | "bcs" | "bpl" | "bmi" => {
-            return Cost {
-                cycles: if falls_through { 2 } else { 3 },
-                bytes: 2,
-            };
+            return Cost { cycles: if falls_through { 2 } else { 3 }, bytes: 2 };
         }
         "lda" | "ldx" | "ldy" | "adc" | "sbc" | "cmp" | "cpx" | "cpy" | "and" | "ora" | "eor" => {
             match mode {

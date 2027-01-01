@@ -1,0 +1,6 @@
+[package]
+name = "d64"
+description = "Liest D64-Abbilder von C64-Disketten"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

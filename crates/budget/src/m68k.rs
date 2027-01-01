@@ -171,7 +171,9 @@ fn instruction(head: &str, tail: &str, falls_through: bool) -> Cost {
             Ea::Index => (12, 4),
             _ => unknown(),
         },
-        ("add" | "sub" | "and" | "cmp", [source, target]) if Ea::parse(target) == Ea::Data => {
+        ("add" | "sub" | "and" | "or" | "eor" | "cmp", [source, target])
+            if Ea::parse(target) == Ea::Data =>
+        {
             let source = Ea::parse(source);
             let extra = match (long, source) {
                 (false, _) => 0,
@@ -193,10 +195,7 @@ fn instruction(head: &str, tail: &str, falls_through: bool) -> Cost {
             (4 + target.fetch(size), 2 + target.bytes(size))
         }
         ("lsl" | "lsr", [count, _]) if !long => {
-            let count: u32 = count
-                .trim_start_matches('#')
-                .parse()
-                .expect("Schiebeweite als Zahl");
+            let count: u32 = count.trim_start_matches('#').parse().expect("Schiebeweite als Zahl");
             (6 + 2 * count, 2)
         }
         // Bitnummer als Konstante, Ziel im Speicher.
@@ -214,14 +213,11 @@ fn instruction(head: &str, tail: &str, falls_through: bool) -> Cost {
             Ea::Index => (14, 4),
             _ => unknown(),
         },
+        ("bsr", [_]) => (18, 4),
         ("rts", []) => (16, 2),
         _ => unknown(),
     };
-    Cost {
-        cycles,
-        bus_cycles: cycles.next_multiple_of(4),
-        bytes,
-    }
+    Cost { cycles, bus_cycles: cycles.next_multiple_of(4), bytes }
 }
 
 /// Trennt Operanden am Komma, aber nicht innerhalb von Klammern.
@@ -286,6 +282,7 @@ mod tests {
             ("bne.s weiter ; fällt durch", 8, 2),
             ("jmp (a0)", 8, 2),
             ("jmp (a6,d6.w)", 14, 4),
+            ("bsr.w ziel", 18, 4),
             ("rts", 16, 2),
         ] {
             let cost = listing(source);
@@ -295,10 +292,7 @@ mod tests {
 
     #[test]
     fn rounds_every_instruction_to_the_bus_grid() {
-        assert_eq!(
-            listing("move.b (a0,d1.w),d0\n bne.s weiter").bus_cycles,
-            16 + 12
-        );
+        assert_eq!(listing("move.b (a0,d1.w),d0\n bne.s weiter").bus_cycles, 16 + 12);
     }
 
     #[test]

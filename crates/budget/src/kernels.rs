@@ -25,11 +25,7 @@ impl Kernel {
 
 /// Ungewichteter Mittelwert von [`Kernel::factor`] über alle Bausteine.
 pub fn mean_factor(translation: impl Fn(&Kernel) -> &'static str) -> f64 {
-    KERNELS
-        .iter()
-        .map(|k| k.factor(translation(k)))
-        .sum::<f64>()
-        / KERNELS.len() as f64
+    KERNELS.iter().map(|k| k.factor(translation(k))).sum::<f64>() / KERNELS.len() as f64
 }
 
 pub const KERNELS: &[Kernel] = &[
@@ -335,15 +331,9 @@ mod tests {
     #[test]
     fn analysis_beats_direct_translation_in_every_kernel() {
         for kernel in KERNELS {
-            let (optimized, direct) = (
-                kernel.factor(kernel.optimized),
-                kernel.factor(kernel.direct),
-            );
-            assert!(
-                optimized < direct,
-                "{}: {optimized:.1} >= {direct:.1}",
-                kernel.name
-            );
+            let (optimized, direct) =
+                (kernel.factor(kernel.optimized), kernel.factor(kernel.direct));
+            assert!(optimized < direct, "{}: {optimized:.1} >= {direct:.1}", kernel.name);
         }
     }
 

@@ -5,3 +5,23 @@ version = 4
 [[package]]
 name = "budget"
 version = "0.1.0"
+
+[[package]]
+name = "c64"
+version = "0.1.0"
+dependencies = [
+ "d64",
+]
+
+[[package]]
+name = "d64"
+version = "0.1.0"
+
+[[package]]
+name = "prognose"
+version = "0.1.0"
+dependencies = [
+ "budget",
+ "c64",
+ "d64",
+]

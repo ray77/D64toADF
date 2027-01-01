@@ -1,0 +1,11 @@
+[package]
+name = "prognose"
+description = "Misst ein C64-Spiel und sagt voraus, ob ein Amiga 500 es in vollem Tempo schafft"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+budget = { path = "../budget" }
+c64 = { path = "../c64" }
+d64 = { path = "../d64" }

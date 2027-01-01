@@ -13,6 +13,14 @@ pub const FRAME_BASE: u32 = 1_500;
 pub const RASTER_IRQ: u32 = 700;
 /// Annahme: vier C64-Sprites auf acht Amiga-Hardwaresprites abbilden.
 pub const HARDWARE_SPRITES: u32 = 1_000;
+/// C64-Sprites, die nebeneinander in die Amiga-Hardwaresprites passen.
+pub const SPRITE_PAIRS: u32 = 4;
+/// Waagerechtes Scrollen braucht ein zusätzliches Bildwort. Dessen DMA verdrängt Sprite 7.
+pub const SPRITE_PAIRS_SCROLLING: u32 = 3;
+/// Zwei getrennt scrollende Spielfelder mit je drei Bitplanes statt eines Bildes mit vier.
+/// Sechs Bitplanes belegen je 16 Pixel zwei der vier CPU-Speicherfenster zu vier Takten,
+/// in 200 Zeilen mit 20 Wörtern und dem Scrollwort.
+pub const DUAL_PLAYFIELD: u32 = 200 * 21 * 2 * 4;
 
 const WAIT_FOR_BLITTER: &str = "
 warten:   btst   #6,2(a5)
@@ -39,10 +47,12 @@ pub fn cell_blitter() -> u32 {
     listing(WAIT_FOR_BLITTER).bus_cycles + listing(setup).bus_cycles + blit(32, false, true, true)
 }
 
-/// Ein 24×21-Sprite als Blitterobjekt: Hintergrund zurückholen, dann maskiert zeichnen.
-pub fn blitter_object() -> u32 {
-    // 24 Pixel plus bis zu 15 Pixel Verschiebung belegen drei Wörter, 21 Zeilen, vier Bitplanes.
-    const WORDS: u32 = 3 * 21 * 4;
+/// Ein Sprite als Blitterobjekt: Hintergrund zurückholen, dann maskiert zeichnen.
+///
+/// `wide` und `tall` stehen für die verdoppelte Breite und Höhe des VIC-II.
+pub fn blitter_object(wide: bool, tall: bool) -> u32 {
+    // 24 oder 48 Pixel plus bis zu 15 Pixel Verschiebung, 21 oder 42 Zeilen, vier Bitplanes.
+    let words = if wide { 4 } else { 3 } * if tall { 42 } else { 21 } * 4;
     let restore = "
           move.l (a3)+,84(a5)       ; alte Position im Bild
           move.l (a3)+,80(a5)       ; gleiche Stelle im sauberen Hintergrund
@@ -70,12 +80,9 @@ pub fn blitter_object() -> u32 {
           move.l a1,84(a5)
           move.w d5,88(a5)";
     let setup = [WAIT_FOR_BLITTER, restore, position, WAIT_FOR_BLITTER, draw];
-    setup
-        .iter()
-        .map(|part| listing(part).bus_cycles)
-        .sum::<u32>()
-        + blit(WORDS, false, false, true)
-        + blit(WORDS, true, true, true)
+    setup.iter().map(|part| listing(part).bus_cycles).sum::<u32>()
+        + blit(words, false, false, true)
+        + blit(words, true, true, true)
 }
 
 /// Bildschirm- und Farbspeicher (je 1.000 Bytes) mit dem letzten Bild vergleichen,
@@ -156,7 +163,7 @@ pub const SCENARIOS: &[Scenario] = &[
         cpu_load: 0.75,
         sprite_rows: 1,
         cells: 70,
-        blitter_objects: 4,
+        blitter_objects: 5,
         scrolls: true,
         raster_irqs: 3,
     },
@@ -176,7 +183,7 @@ pub const SCENARIOS: &[Scenario] = &[
         cpu_load: 0.90,
         sprite_rows: 1,
         cells: 400,
-        blitter_objects: 4,
+        blitter_objects: 5,
         scrolls: true,
         raster_irqs: 4,
     },
@@ -205,7 +212,7 @@ impl Scenario {
         Load {
             game_code: used * factor,
             graphics: self.cells * cell_blitter()
-                + self.blitter_objects * blitter_object()
+                + self.blitter_objects * blitter_object(false, false)
                 + self.sprite_rows * HARDWARE_SPRITES
                 + u32::from(self.scrolls) * screen_diff(),
             sound: SOUND,

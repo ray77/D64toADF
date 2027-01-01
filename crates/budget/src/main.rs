@@ -17,27 +17,12 @@ fn main() {
 fn frame_timing() {
     println!("## Zeit pro Bild\n");
     println!("| Größe | C64 | Amiga 500 |\n|---|---:|---:|");
-    println!(
-        "| CPU-Takt | {} Hz | {} Hz |",
-        de(C64_HZ, 0),
-        de(A500_HZ, 0)
-    );
-    println!(
-        "| Takte pro Bild | {} | {} |",
-        de(C64_FRAME, 0),
-        de(A500_FRAME, 0)
-    );
-    println!(
-        "| Bildfrequenz | {} Hz | {} Hz |",
-        de(c64_fps(), 3),
-        de(a500_fps(312), 3)
-    );
+    println!("| CPU-Takt | {} Hz | {} Hz |", de(C64_HZ, 0), de(A500_HZ, 0));
+    println!("| Takte pro Bild | {} | {} |", de(C64_FRAME, 0), de(A500_FRAME, 0));
+    println!("| Bildfrequenz | {} Hz | {} Hz |", de(c64_fps(), 3), de(a500_fps(312), 3));
     let drift = |lines| (1.0 - a500_fps(lines) / c64_fps()) * 100.0;
     println!("\n- 68000-Takte je 6510-Takt: {}", de(A500_HZ / C64_HZ, 2));
-    println!(
-        "- Für den 6510 nutzbar mit 8 Sprites: {} Takte",
-        de(c64_usable(1), 0)
-    );
+    println!("- Für den 6510 nutzbar mit 8 Sprites: {} Takte", de(c64_usable(1), 0));
     for lines in [312, 313] {
         println!(
             "- Ein Spielschritt pro Bild bei {lines} Zeilen: {} % zu langsam, {} s pro Stunde",
@@ -64,15 +49,8 @@ fn translation(optimized: f64, direct: f64) {
             code.bytes
         );
     }
-    println!(
-        "| **Mittel** | | **{}** | **{}** | |",
-        de(direct, 1),
-        de(optimized, 1)
-    );
-    println!(
-        "\n- Interpreter: {} Takte je 6510-Takt",
-        de(interpreter_factor(), 1)
-    );
+    println!("| **Mittel** | | **{}** | **{}** | |", de(direct, 1), de(optimized, 1));
+    println!("\n- Interpreter: {} Takte je 6510-Takt", de(interpreter_factor(), 1));
 }
 
 fn drawing() {
@@ -84,7 +62,7 @@ fn drawing() {
         ("Zelle 8×8, Blitter", model::cell_blitter()),
         ("Zelle 8×8, CPU", cpu),
         ("1.000 Zellen, Blitter", 1_000 * model::cell_blitter()),
-        ("Sprite als Blitterobjekt", model::blitter_object()),
+        ("Sprite als Blitterobjekt", model::blitter_object(false, false)),
         ("Bild- und Farbspeicher vergleichen", model::screen_diff()),
     ] {
         let share = f64::from(cycles) / f64::from(A500_FRAME) * 100.0;
@@ -94,16 +72,8 @@ fn drawing() {
     for (name, cycles, reference) in [
         ("Assembler, ausgerollt", cpu, cpu),
         ("rustc, opt-level=3", rust.speed.bus_cycles, cpu),
-        (
-            "Assembler, Schleife",
-            rust.hand_loop.bus_cycles,
-            rust.hand_loop.bus_cycles,
-        ),
-        (
-            "rustc, opt-level=s",
-            rust.size.bus_cycles,
-            rust.hand_loop.bus_cycles,
-        ),
+        ("Assembler, Schleife", rust.hand_loop.bus_cycles, rust.hand_loop.bus_cycles),
+        ("rustc, opt-level=s", rust.size.bus_cycles, rust.hand_loop.bus_cycles),
     ] {
         println!(
             "| {name} | {} | {} |",
@@ -152,19 +122,14 @@ fn memory() {
     }
     let used: u32 = plan.iter().map(|(_, bytes)| bytes).sum();
     println!("| **Summe** | **{}** |", de(f64::from(used) / 1024.0, 1));
-    println!(
-        "| Reserve bis 512 KiB | {} |",
-        de(f64::from(model::CHIP_RAM - used) / 1024.0, 1)
-    );
+    println!("| Reserve bis 512 KiB | {} |", de(f64::from(model::CHIP_RAM - used) / 1024.0, 1));
 }
 
 /// Zahl mit Dezimalkomma und Tausenderpunkten.
 fn de(value: impl Into<f64>, decimals: usize) -> String {
     let text = format!("{:.decimals$}", value.into());
     let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
-    let (sign, digits) = whole
-        .strip_prefix('-')
-        .map_or(("", whole), |digits| ("-", digits));
+    let (sign, digits) = whole.strip_prefix('-').map_or(("", whole), |digits| ("-", digits));
     let groups: Vec<&str> = digits
         .as_bytes()
         .rchunks(3)
